@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JRF 2026 | Local Command</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        :root { --gen: #2563eb; --bre: #7c3aed; --pat: #059669; --mic: #0891b2; --see: #ea580c; --gra: #db2777; --bg: #f8fafc; --text: #1e293b; --gold: #f59e0b; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; color: var(--text); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        
+        /* HEADER */
+        header { background: white; padding: 15px 30px; border-bottom: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 12px; z-index: 1000; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        @media (min-width: 768px) { header { flex-direction: row; justify-content: space-between; align-items: center; } }
+        
+        .header-info h2 { margin: 0; font-size: 1.4rem; color: var(--gen); font-weight: 800; letter-spacing: -0.5px; }
+        
+        .top-btn { padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; border: none; display: flex; align-items: center; gap: 6px; transition: 0.2s; }
+        .btn-blue { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+        .btn-blue:hover { background: #dbeafe; }
+        .btn-gold { background: #fffbeb; color: #b45309; border: 1px solid #fcd34d; }
+        .btn-sync { background: #2563eb; color: white; box-shadow: 0 2px 4px rgba(37,99,235,0.3); }
+        .streak-badge { background: #fee2e2; color: #ef4444; padding: 8px 16px; border-radius: 8px; font-weight: 800; font-size: 0.85rem; border: 1px solid #fecaca; }
+
+        /* DATE PICKER */
+        .date-container { display: flex; align-items: center; gap: 10px; background: #f1f5f9; padding: 5px 15px; border-radius: 8px; border: 1px solid #cbd5e1; }
+        .date-input-header { border: none; background: transparent; font-family: inherit; font-weight: 700; color: #334155; cursor: pointer; outline: none; }
+
+        .race-container { background: white; padding: 10px 40px 30px; border-bottom: 1px solid #e2e8f0; }
+        .map-track { height: 10px; background: #e2e8f0; border-radius: 10px; position: relative; width: 100%; margin-top: 35px; }
+        .map-fill { position: absolute; height: 100%; background: linear-gradient(90deg, var(--gen), var(--pat)); border-radius: 10px; width: 0%; transition: width 1s ease-in-out; }
+        .avatar { position: absolute; top: -45px; left: 0%; transform: translateX(-50%); font-size: 35px; transition: left 1s ease-in-out; z-index: 10; }
+        .iari-goal { position: absolute; right: -10px; top: -50px; text-align: center; font-weight: 800; font-size: 0.8rem; color: var(--gen); }
+
+        .metric-bar { background: #1e293b; color: white; padding: 10px 40px; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; }
+        .main-wrapper { flex: 1; overflow-y: auto; padding: 25px; }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 25px; }
+        @media (min-width: 1024px) { .stats-grid { grid-template-columns: repeat(6, 1fr); } }
+        
+        .stat-card { background: white; padding: 15px; border-radius: 12px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.03); border-bottom: 4px solid #eee; cursor: pointer; transition: 0.2s; position: relative; }
+        .stat-card:hover { transform: translateY(-3px); }
+        .stat-card.active { border-bottom: 4px solid var(--gold); background: #fffbeb; }
+        .per-text { font-size: 1.2rem; font-weight: 800; display: block; margin: 5px 0; }
+        .sub-time-tag { font-size: 0.75rem; font-weight: 700; color: #64748b; background: #f1f5f9; padding: 2px 8px; border-radius: 4px; display: inline-block; margin-top: 5px; }
+        
+        .nav-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .tab-btn { padding: 8px 16px; cursor: pointer; border-radius: 8px; border: 1px solid #e2e8f0; background: white; font-weight: 700; font-size: 0.85rem; transition: 0.2s; }
+        .tab-btn:hover { background: #f8fafc; }
+
+        .add-topic-container { background: white; padding: 15px; border-radius: 15px; margin-bottom: 25px; border: 1px dashed #cbd5e1; display: flex; gap: 10px; align-items: center; }
+        .add-input { flex: 1; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; outline: none; }
+        .add-btn { background: #334155; color: white; border: none; padding: 12px 25px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+
+        .topic-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+        @media (min-width: 1024px) { .topic-grid { grid-template-columns: repeat(auto-fill, minmax(450px, 1fr)); } }
+
+        .topic-card { background: white; border-radius: 20px; padding: 20px; border: 1px solid #e2e8f0; position: relative; transition: 0.2s; cursor: grab; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+        .topic-card:active { cursor: grabbing; opacity: 0.7; transform: scale(0.99); }
+        .topic-card.completed { background: linear-gradient(145deg, #f0fdf4, #ffffff); border: 2px solid #22c55e; }
+        .topic-card.completed h3 { color: #16a34a !important; }
+        
+        .total-time-tag { position: absolute; top: 15px; right: 55px; font-size: 0.7rem; font-weight: 900; background: #1e293b; color: white; padding: 4px 10px; border-radius: 6px; }
+        .delete-btn { position: absolute; top: 12px; right: 15px; cursor: pointer; background: #fee2e2; border: 1px solid #fca5a5; color: #ef4444; width: 30px; height: 30px; border-radius: 8px; display:flex; align-items:center; justify-content:center; font-size: 1rem; transition: 0.2s; }
+        .delete-btn:hover { background: #ef4444; color: white; }
+
+        .date-input { width: 100%; margin-top: 15px; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px; font-family: inherit; font-size: 0.85rem; color: #64748b; background: #f8fafc; }
+        
+        .timer-row { display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.03); padding: 10px 15px; border-radius: 10px; margin-bottom: 8px; font-size: 0.85rem; }
+        .time-val { font-family: monospace; font-weight: 800; color: #64748b; margin-right: 15px; font-size: 0.9rem; }
+        .timer-btn { border: none; padding: 5px 12px; border-radius: 6px; cursor: pointer; font-weight: 800; background: #e2e8f0; font-size: 0.75rem; min-width: 60px; transition: 0.2s; }
+        .timer-btn:hover { background: #cbd5e1; }
+        .timer-btn.active { background: #ef4444; color: white; animation: pulse 1.5s infinite; }
+        .source-input { width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-top: 12px; font-family: inherit; font-size: 0.85rem; box-sizing: border-box; outline: none; }
+        .progress-bar-bg { background: #e2e8f0; height: 8px; border-radius: 4px; margin-top: 8px; overflow: hidden; }
+        .progress-fill { height: 100%; transition: width 0.6s ease-out; }
+
+        /* To Do List Styles */
+        .todo-section { background: white; border: 1px solid #cbd5e1; border-radius: 12px; padding: 0; margin-bottom: 30px; overflow: hidden; }
+        .todo-header { background: #f1f5f9; padding: 10px 15px; font-weight: 700; color: #334155; border-bottom: 1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; }
+        .todo-input-row { display: flex; padding: 10px; gap: 10px; border-bottom: 1px solid #e2e8f0; }
+        .todo-list-container { max-height: 200px; overflow-y: auto; }
+        .todo-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 15px; border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; }
+        .todo-item:last-child { border-bottom: none; }
+        .btn-todo-done { background: #dcfce7; color: #166534; border: 1px solid #86efac; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+        .btn-todo-done:hover { background: #bbf7d0; }
+
+        /* Modal */
+        .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); }
+        .modal-content { background: white; margin: 5% auto; padding: 35px; border-radius: 20px; width: 60%; max-width: 700px; max-height: 80vh; overflow-y: auto; box-shadow: 0 25px 50px rgba(0,0,0,0.3); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 15px; margin-bottom: 20px; }
+        
+        .history-row { padding: 15px 0; border-bottom: 1px solid #e2e8f0; }
+        .history-date-header { font-weight: 800; color: #1e293b; font-size: 1.1rem; margin-bottom: 8px; display: flex; justify-content: space-between; }
+        .history-subject-group { margin-left: 15px; margin-bottom: 8px; border-left: 3px solid #ddd; padding-left: 10px; }
+        .history-item { font-size: 0.85rem; color: #475569; display: flex; justify-content: space-between; margin-bottom: 3px; }
+        
+        .fame-topic-item { font-size: 0.8rem; padding: 5px 15px; color: #475569; }
+
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-info">
+        <h2>JRF COMMAND CENTER 2026</h2>
+        <div style="display:flex; gap:10px; align-items:center;">
+            <button id="sync-btn" class="top-btn btn-sync" onclick="exportData()">💾 Backup</button>
+            <button id="import-btn" class="top-btn btn-blue" onclick="importData()">📂 Restore</button>
+            <div class="streak-badge">🔥 <span id="streak-val">0</span> Streak</div>
+        </div>
+    </div>
+    
+    <div style="display:flex; gap:10px; align-items:center;">
+        <button class="top-btn btn-blue" onclick="openHistory()">⏱️ Today: <span id="today-time">0h 0m</span></button>
+        
+        <div class="date-container">
+            <span>📅 Exam Date:</span>
+            <input type="date" id="target-date" class="date-input-header" onchange="calcStrategy()">
+        </div>
+
+        <button class="top-btn btn-gold" onclick="openWallOfFame()">🏆 Fame</button>
+    </div>
+</header>
+
+<div class="race-container">
+    <div class="map-track">
+        <div class="avatar" id="avatar">🏃‍♂️</div>
+        <div class="map-fill" id="map-fill"></div>
+        <div class="iari-goal">IARI</div>
+    </div>
+</div>
+
+<div class="metric-bar">
+    <div class="metric-item">Time Remaining: <span id="days-remaining" style="font-weight:800; color:var(--gold)">--- Days</span></div>
+    <div class="metric-item">Velocity: <b id="velocity" style="font-size:1.1rem;">0.0</b> Topics/Day</div>
+</div>
+
+<div class="main-wrapper">
+    <div class="stats-grid" id="stats-area"></div>
+    
+    <div class="todo-section">
+        <div class="todo-header">
+            <span>📝 Quick Tasks / Works to be Completed</span>
+            <small style="font-weight:400; color:#64748b">Clear when done!</small>
+        </div>
+        <div class="todo-input-row">
+            <input type="text" id="todo-input" class="add-input" placeholder="Enter work (e.g., Pay Exam Fee, Call Mentor)...">
+            <button class="add-btn" onclick="addTodo()">Add Task</button>
+        </div>
+        <div id="todo-list" class="todo-list-container">
+            </div>
+    </div>
+    <div class="nav-row">
+        <div class="tabs" id="tabs-area"></div>
+        <button class="tab-btn" onclick="toggleHideCompleted()">👁️ Hide Done</button>
+    </div>
+
+    <div class="add-topic-container">
+        <input type="text" id="new-topic-name" class="add-input" placeholder="✨ Add a new topic to this subject...">
+        <button class="add-btn" onclick="addTopic()">+ Add</button>
+    </div>
+
+    <div class="topic-grid" id="main-grid"></div>
+</div>
+
+<div id="historyModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 style="margin:0;">📜 Study History Log</h2>
+            <button onclick="closeModal('historyModal')" style="border:none; background:none; font-size:2rem; cursor:pointer;">&times;</button>
+        </div>
+        <div id="history-content"></div>
+    </div>
+</div>
+
+<div id="fameModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 style="margin:0;">🏆 Mastered Topics</h2>
+            <button onclick="closeModal('fameModal')" style="border:none; background:none; font-size:2rem; cursor:pointer;">&times;</button>
+        </div>
+        <div id="fame-content"></div>
+    </div>
+</div>
+
+<script>
+    const STORAGE_KEY = 'jrf_tracker_local_v1';
+
+    const subjects = {
+        genetics: { color: 'var(--gen)', name: 'Genetics', topics: ["History of Genetics & Cytogenetics", "Theories of Evolution + Evolutionary Genetics", "Cell-Ultrastructure", "Mendelism", "Application of Mendel Laws + Testing Hypothesis", "Gene Symbols + Extension of Mendelism", "Chromosome Structure & Function (P1)", "Chromosome Structure & Function (P2)", "Cell Division", "Regulation of Cell cycle", "Chromosomal Aberrations: Structural", "Chromosomal Aberrations: Numerical (P1)", "Chromosomal Aberrations: Numerical (P2)", "Physical Basis of Heredity", "Environmental Effects on Characters", "Recombination in Fungi", "Recombination in Bacteria", "Inheritance of Quantitative Traits", "Linkage and Crossing over-1", "Linkage and Crossing over-2", "Linkage and Crossing over-3", "Sex Determination (P1)", "Sex Determination (P2)", "Sex Determination (P3)", "Cytoplasmic Inheritance (P1)", "Cytoplasmic Inheritance (P2)", "Cytoplasmic Inheritance (P3)", "Multiple Alleles (P1)", "Multiple Alleles (P2)", "Multiple Alleles (P3)", "Mutation (P1)", "Mutation (P2)", "Mutation Detection", "Detection of Mutation in Plants + Gene Editing", "Gene Interaction: Epistasis", "Genetic Material", "DNA Double Helix", "DNA Replication & Repair (P1)", "DNA Replication & Repair (P2)", "Molecular techniques in Genetics", "Recombinant DNA Technology", "Organization & Packaging of Genetic Material", "Gene Action: Biochemical Reactions", "RNA Processing", "Transcription", "Genetic Code", "Translation", "Protein synthesis", "Regulation of Prokaryotes Gene Action", "Operon concept", "Trp operon", "Regulation of Eukaryotic Gene Action", "Transposable Elements (P1)", "Transposable Elements (P2)", "Population Genetics: Introduction", "Population Genetics: Hardy Weinberg's Law", "Population Genetics: Gene & Genotypic frequency", "Population Genetics: Random Drift"] },
+        breeding: { color: 'var(--bre)', name: 'Plant Breeding', topics: ["Introduction to Plant Breeding", "Domestication and Germplasm Conservation", "Plant Introduction", "Modes of reproduction", "Self-Incompatibility & Apomixis", "Male sterility", "Qualitative and Quantitative Characters", "Biometrical Techniques", "Breeding methods Self-pollinated crops", "Breeding methods Cross-pollinated crops", "Heterosis breeding", "Recurrent selection", "Synthetics and Composites", "Clonal Selection & Hybridization", "Stress Breeding - Drought Resistance", "Stress breeding - Salinity Resistance", "Stress Breeding - Mineral stress Resistance", "Stress Breeding - Heat Stress Resistance", "Stress Breeding - Cold and Freeze stress Resistance", "Stress Breeding - Disease & Insect Resistance", "Ideotype Concept in crop improvement", "Breeding for Quality: Protein and Oil", "Mutation & Polyploidy breeding", "Distant Hybridization in Plant Breeding", "Biotechnology in Crop Improvement", "Introduction to Markers", "Intellectual Property Rights"] },
+        pathology: { color: 'var(--pat)', name: 'Plant Pathology', topics: ["Introduction", "History of Plant Diseases", "Introduction to different Plant Pathogens", "Pathogenesis", "Survival and dispersal of Plant Pathogens", "Infection phenomenon, Disease cycle", "Epidemiology", "Enzymes, Toxins and Growth Regulators", "Defense mechanism in host", "Genetics of Plant Pathology", "Effect of infection on host", "Assessment of disease incidence/severity", "Disease management", "Phanerogamic parasites & Deficiency", "Detection and Diagnosis of Plant Pathogens", "Plant Mycology", "Plant Virology", "Plant Bacteriology", "Phytopathological techniques", "Molecular Plant Pathology", "Miscellaneous Plant Pathology", "Diseases of Rice", "Diseases of Sorghum and Barley", "Diseases of Wheat and Oats", "Diseases of Maize and Bajra", "Diseases of Cotton and Sugarcane", "Diseases of Tobacco and Ragi", "Diseases of Mustard and Soyabean", "Diseases of Sunflower and Safflower", "Diseases of Pulses", "Diseases of Oilseeds", "Diseases of Vegetables", "Diseases of Fruits", "Diseases of Plantation and flowering crops"] },
+        microbiology: { color: 'var(--mic)', name: 'Agri Microbiology', topics: ["History of Microbiology", "Bacteria, Virus & Fungi", "Microscopy", "Food Microbiology", "Industrial Microbiology", "Mycorrhiza & Lichens", "Recombination in Bacteria & Virus", "Recombination in Fungi & Tetrad Analysis", "Lab techniques", "Stains and Staining techniques", "Nutrition, Microbial growth", "Soil and Water microbiology", "Biofertilizers and Biopesticides", "Nitrogen Fixation"] },
+        seed: { color: 'var(--see)', name: 'Seed Science', topics: ["Floral Biology", "Seed physiology", "Seed legislation and quality control", "Plant variety development and protection", "Seed certification", "Seed production", "Seed Processing", "Seed testing"] },
+        general: { color: 'var(--gra)', name: 'General Agri', topics: [] } 
+    };
+
+    window.db = { data: {}, dailyLog: {}, streak: 0, lastDate: null, target: "", todo: [] };
+    let intervals = {};
+    let activeTimersData = {}; 
+    let hideCompleted = false;
+    let dragSrcEl = null;
+
+    // --- LOCAL STORAGE FUNCTIONS ---
+    function loadData() {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+            window.db = JSON.parse(stored);
+            // Ensure data structure integrity
+            if(!window.db.general) window.db.general = [];
+            if(!window.db.dailyLog) window.db.dailyLog = {};
+            if(!window.db.data) window.db.data = {};
+            if(!window.db.todo) window.db.todo = [];
+        }
+        window.renderApp();
+    }
+
+    function autoSave() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(window.db));
+        const statusBtn = document.getElementById('sync-btn');
+        statusBtn.innerText = "💾 Saved";
+        setTimeout(() => { statusBtn.innerText = "💾 Backup"; }, 1000);
+    }
+    
+    function exportData() {
+        const dataStr = JSON.stringify(window.db);
+        const blob = new Blob([dataStr], {type: "application/json"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `jrf_backup_${new Date().toISOString().split('T')[0]}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        alert("Backup file downloaded! Keep it safe.");
+    }
+
+    function importData() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'application/json';
+        input.onchange = e => {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            reader.onload = event => {
+                try {
+                    window.db = JSON.parse(event.target.result);
+                    autoSave();
+                    location.reload();
+                } catch(err) {
+                    alert("Invalid backup file.");
+                }
+            }
+            reader.readAsText(file);
+        }
+        input.click();
+    }
+
+    window.renderApp = function() { render(); updateDailyDisplay(); renderTodos(); };
+    function save() { autoSave(); }
+    
+    function formatTime(s) {
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        return h > 0 ? `${h}h ${m}m` : `${m}m ${s%60}s`;
+    }
+
+    function calcStrategy() {
+        const target = document.getElementById('target-date').value;
+        if(!target) {
+            document.getElementById('days-remaining').innerText = "--- Days";
+            document.getElementById('velocity').innerText = "0.0";
+            return;
+        }
+        window.db.target = target; save();
+        const examDate = new Date(target);
+        const diff = Math.ceil((examDate - new Date()) / (1000*60*60*24));
+        document.getElementById('days-remaining').innerText = `${diff} Days`;
+        
+        let total = 0; let done = 0;
+        Object.keys(subjects).forEach(k => {
+            if(window.db.data[k]) {
+                total += window.db.data[k].length;
+                done += window.db.data[k].filter(d => d.checks.every(c => c === 1)).length;
+            }
+        });
+        document.getElementById('velocity').innerText = diff > 0 ? ((total - done) / diff).toFixed(1) : "0.0";
+    }
+
+    function updateDailyDisplay() {
+        const today = new Date().toISOString().split('T')[0];
+        let totalToday = 0;
+        if(window.db.dailyLog && window.db.dailyLog[today]) {
+            for (let topic in window.db.dailyLog[today]) totalToday += window.db.dailyLog[today][topic];
+        }
+        document.getElementById('today-time').innerText = formatTime(totalToday);
+    }
+
+    function recordHistory(seconds, topicName) {
+        const today = new Date().toISOString().split('T')[0];
+        if(!window.db.dailyLog) window.db.dailyLog = {};
+        if(!window.db.dailyLog[today]) window.db.dailyLog[today] = {};
+        if(!window.db.dailyLog[today][topicName]) window.db.dailyLog[today][topicName] = 0;
+        window.db.dailyLog[today][topicName] += seconds;
+        updateDailyDisplay();
+    }
+
+    function findSubjectForTopic(topicName) {
+        for(let key in window.db.data) {
+            if(window.db.data[key].some(t => t.name === topicName)) return key;
+        }
+        return 'general';
+    }
+
+    function openHistory() {
+        const content = document.getElementById('history-content');
+        content.innerHTML = '';
+        
+        if(!window.db.dailyLog || Object.keys(window.db.dailyLog).length === 0) { 
+            content.innerHTML = '<p style="text-align:center; color:#64748b">No history yet.</p>'; 
+        } else {
+            const dates = Object.keys(window.db.dailyLog).sort().reverse();
+            
+            dates.forEach(date => {
+                let dayTotal = 0;
+                let subjectGroups = {};
+
+                for(let topic in window.db.dailyLog[date]) {
+                    const time = window.db.dailyLog[date][topic];
+                    if(time < 5) continue; // Skip noise
+                    dayTotal += time;
+                    const subKey = findSubjectForTopic(topic);
+                    if(!subjectGroups[subKey]) subjectGroups[subKey] = [];
+                    subjectGroups[subKey].push({ name: topic, time: time });
+                }
+
+                if(dayTotal === 0) return;
+
+                let groupsHtml = '';
+                for(let subKey in subjectGroups) {
+                    const subName = subjects[subKey] ? subjects[subKey].name : 'General';
+                    const subColor = subjects[subKey] ? subjects[subKey].color : '#64748b';
+                    
+                    let topicsHtml = subjectGroups[subKey].map(t => 
+                        `<div class="history-item"><span>${t.name}</span> <span>${formatTime(t.time)}</span></div>`
+                    ).join('');
+
+                    groupsHtml += `
+                        <div class="history-subject-group" style="border-left-color:${subColor}">
+                            <strong style="color:${subColor}; font-size:0.8rem;">${subName}</strong>
+                            ${topicsHtml}
+                        </div>`;
+                }
+
+                const row = `
+                    <div class="history-row">
+                        <div class="history-date-header">
+                            <span>📅 ${date}</span>
+                            <span style="color:#2563eb;">${formatTime(dayTotal)}</span>
+                        </div>
+                        ${groupsHtml}
+                    </div>`;
+                content.innerHTML += row;
+            });
+        }
+        document.getElementById('historyModal').style.display = 'block';
+    }
+
+    function openWallOfFame() {
+        const content = document.getElementById('fame-content');
+        content.innerHTML = '';
+        Object.keys(subjects).forEach(k => {
+            const items = window.db.data[k]?.filter(d => d.checks.every(c => c === 1));
+            if(items && items.length > 0) {
+                let h = `<div style="margin-bottom:15px;"><h4 style="margin:5px 0; color:${subjects[k].color}">${subjects[k].name}</h4>`;
+                items.forEach(d => h += `<div class="fame-topic-item">✅ ${d.name}</div>`);
+                content.innerHTML += h + '</div>';
+            }
+        });
+        document.getElementById('fameModal').style.display = 'block';
+    }
+
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    function toggleHideCompleted() { hideCompleted = !hideCompleted; render(); }
+
+    function addTopic() {
+        const name = document.getElementById('new-topic-name').value;
+        if(!name) return;
+        window.db.data[window.currentSub].push({ name: name, checks: [0,0,0,0,0], times: [0,0,0,0,0], source: "", date: "" });
+        save(); document.getElementById('new-topic-name').value = ''; render();
+    }
+
+    function deleteTopic(index) {
+        if(confirm("Delete this topic?")) {
+            for(let i=0; i<5; i++) {
+                const id = `${window.currentSub}-${index}-${i}`;
+                if(intervals[id]) { clearInterval(intervals[id]); delete intervals[id]; delete activeTimersData[id]; }
+            }
+            window.db.data[window.currentSub].splice(index, 1);
+            save(); render();
+        }
+    }
+
+    // --- TODO LIST FUNCTIONS ---
+    function addTodo() {
+        const input = document.getElementById('todo-input');
+        const val = input.value.trim();
+        if(!val) return;
+        if(!window.db.todo) window.db.todo = [];
+        window.db.todo.push(val);
+        input.value = '';
+        save(); renderTodos();
+    }
+
+    function removeTodo(index) {
+        if(!window.db.todo) return;
+        window.db.todo.splice(index, 1);
+        confetti({ particleCount: 50, spread: 50, origin: { y: 0.4 } });
+        save(); renderTodos();
+    }
+
+    function renderTodos() {
+        const list = document.getElementById('todo-list');
+        list.innerHTML = '';
+        if(!window.db.todo || window.db.todo.length === 0) {
+            list.innerHTML = '<div style="padding:15px; text-align:center; color:#94a3b8; font-size:0.85rem;">No tasks pending. Great job! 🌟</div>';
+            return;
+        }
+        window.db.todo.forEach((task, i) => {
+            const div = document.createElement('div');
+            div.className = 'todo-item';
+            div.innerHTML = `
+                <span>${task}</span>
+                <button class="btn-todo-done" onclick="removeTodo(${i})">✅ Done</button>
+            `;
+            list.appendChild(div);
+        });
+    }
+
+    // DRAG AND DROP
+    function handleDragStart(e) {
+        this.style.opacity = '0.4'; dragSrcEl = this;
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/html', this.innerHTML);
+        e.dataTransfer.setData('index', this.dataset.index);
+    }
+    function handleDragOver(e) { if (e.preventDefault) e.preventDefault(); return false; }
+    function handleDrop(e) {
+        if (e.stopPropagation) e.stopPropagation();
+        const fromIndex = parseInt(e.dataTransfer.getData('index'));
+        const toIndex = parseInt(this.dataset.index);
+        if (fromIndex !== toIndex) {
+            const arr = window.db.data[window.currentSub];
+            const movedItem = arr.splice(fromIndex, 1)[0];
+            arr.splice(toIndex, 0, movedItem);
+            save(); render();
+        }
+        return false;
+    }
+    function handleDragEnd() { this.style.opacity = '1'; }
+
+    function render() {
+        const grid = document.getElementById('main-grid');
+        grid.innerHTML = '';
+        const stats = document.getElementById('stats-area');
+        const tabs = document.getElementById('tabs-area');
+
+        // Init Data Structure
+        Object.keys(subjects).forEach(k => { 
+            if (k !== 'general' && (!window.db.data[k] || window.db.data[k].length === 0)) {
+                if(!window.db.data[k]) {
+                     window.db.data[k] = subjects[k].topics.map(t => ({ name: t, checks: [0,0,0,0,0], times: [0,0,0,0,0], source: "", date: "" }));
+                }
+            }
+        });
+        if(!window.db.general) window.db.general = [];
+        if(!window.db.data['general']) window.db.data['general'] = window.db.general;
+
+        // Setup Header Stats
+        if (stats.innerHTML === '') {
+            Object.keys(subjects).forEach(k => {
+                stats.innerHTML += `<div class="stat-card" id="stat-card-${k}" onclick="window.currentSub='${k}'; render()"></div>`;
+                tabs.innerHTML += `<button class="tab-btn" id="tab-${k}" onclick="window.currentSub='${k}'; render()">${subjects[k].name}</button>`;
+            });
+            window.currentSub = 'genetics'; 
+            if(window.db.target) {
+                document.getElementById('target-date').value = window.db.target;
+                calcStrategy();
+            }
+        }
+
+        let totalComp = 0; let totalPossible = 0;
+
+        Object.keys(subjects).forEach(k => {
+            let items = window.db.data[k] || [];
+            let totalTopics = items.length;
+            let comp = items.filter(d => d.checks && d.checks.every(c => c === 1)).length;
+            let per = totalTopics === 0 ? 0 : Math.round((comp / totalTopics) * 100);
+            let totalSubTime = items.reduce((acc, curr) => acc + (curr.times ? curr.times.reduce((a, b) => a + b, 0) : 0), 0);
+
+            totalComp += comp; totalPossible += totalTopics;
+
+            const card = document.getElementById(`stat-card-${k}`);
+            if(card) {
+                card.innerHTML = `<small style="color:${subjects[k].color}; font-weight:900;">${subjects[k].name}</small>
+                    <div class="per-text">${per}%</div>
+                    <div class="progress-bar-bg"><div class="progress-fill" style="width:${per}%; background:${subjects[k].color}"></div></div>
+                    <small style="font-size:0.65rem;">${comp}/${totalTopics} Done</small>
+                    <div class="sub-time-tag">⏳ ${formatTime(totalSubTime)}</div>`;
+                
+                if(window.currentSub === k) card.classList.add('active'); else card.classList.remove('active');
+            }
+            
+            const btn = document.getElementById(`tab-${k}`);
+            if(btn) {
+                btn.className = `tab-btn ${window.currentSub === k ? 'active' : ''}`;
+                btn.style.backgroundColor = window.currentSub === k ? subjects[k].color : 'white';
+                btn.style.color = window.currentSub === k ? 'white' : '#1e293b';
+            }
+        });
+
+        const overall = totalPossible === 0 ? 0 : (totalComp / totalPossible) * 100;
+        document.getElementById('map-fill').style.width = overall + '%';
+        document.getElementById('avatar').style.left = overall + '%';
+        document.getElementById('new-topic-name').placeholder = `✨ Add new topic to ${subjects[window.currentSub].name}...`;
+        if(window.db.streak) document.getElementById('streak-val').innerText = window.db.streak;
+        
+        const currentItems = window.db.data[window.currentSub] || [];
+
+        currentItems.forEach((d, i) => {
+            const isComp = d.checks.every(c => c === 1);
+            if(hideCompleted && isComp) return;
+
+            const card = document.createElement('div');
+            card.className = `topic-card ${isComp ? 'completed' : ''}`;
+            card.draggable = true;
+            card.dataset.index = i;
+            card.addEventListener('dragstart', handleDragStart);
+            card.addEventListener('dragover', handleDragOver);
+            card.addEventListener('drop', handleDrop);
+            card.addEventListener('dragend', handleDragEnd);
+
+            if(isComp) card.style.borderColor = subjects[window.currentSub].color;
+            const totalSecs = d.times.reduce((a, b) => a + b, 0);
+            
+            card.innerHTML = `
+                <button class="delete-btn" onclick="deleteTopic(${i})" title="Delete">🗑️</button>
+                <div class="total-time-tag">TOTAL: ${formatTime(totalSecs)}</div>
+                <h3 style="font-size:1rem; margin-top:5px; padding-right:85px; color:${isComp ? subjects[window.currentSub].color : 'inherit'}">${i+1}. ${d.name}</h3>`;
+            
+            const dateInput = document.createElement('input');
+            dateInput.type = 'date'; dateInput.className = 'date-input';
+            dateInput.value = d.date || "";
+            dateInput.onchange = (e) => { window.db.data[window.currentSub][i].date = e.target.value; save(); };
+            card.appendChild(dateInput);
+
+            ["Source", "Video", "Notes", "Test", "Revision"].forEach((sName, si) => {
+                const id = `${window.currentSub}-${i}-${si}`;
+                const row = document.createElement('div');
+                row.className = 'timer-row';
+                row.innerHTML = `
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <input type="checkbox" style="width:16px; height:16px;" ${d.checks[si] ? 'checked' : ''} onchange="toggleStep('${window.currentSub}', ${i}, ${si})">
+                        <span style="font-weight:700;">${sName}</span>
+                    </div>
+                    <div style="display:flex; align-items:center;">
+                        <span class="time-val" id="disp-${id}">${formatTime(d.times[si])}</span>
+                        <button class="timer-btn ${intervals[id] ? 'active' : ''}" onclick="toggleTimer('${window.currentSub}',${i},${si})">${intervals[id] ? 'Stop' : 'Start'}</button>
+                    </div>`;
+                card.appendChild(row);
+            });
+
+            const src = document.createElement('input');
+            src.className = 'source-input'; src.placeholder = "📚 Add study source...";
+            src.value = d.source || "";
+            src.onblur = (e) => { window.db.data[window.currentSub][i].source = e.target.value; save(); };
+            card.appendChild(src);
+            grid.appendChild(card);
+        });
+        updateDailyDisplay();
+    }
+
+    function toggleStep(s, t, si) {
+        let item = window.db.data[s][t];
+        item.checks[si] = item.checks[si] ? 0 : 1;
+        if(item.checks.every(c => c === 1)) confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+        save(); render();
+    }
+
+    function toggleTimer(s, t, si) {
+        const id = `${s}-${t}-${si}`;
+        if (intervals[id]) {
+            clearInterval(intervals[id]); delete intervals[id]; delete activeTimersData[id];
+            save(); 
+        } else {
+            const today = new Date().toDateString();
+            if(window.db.lastDate !== today) {
+                window.db.streak = (window.db.lastDate === new Date(Date.now() - 864e5).toDateString()) ? window.db.streak + 1 : 1;
+                window.db.lastDate = today;
+            }
+
+            activeTimersData[id] = { startTime: Date.now(), startSeconds: window.db.data[s][t].times[si] };
+            intervals[id] = setInterval(() => {
+                const now = Date.now();
+                const elapsed = Math.floor((now - activeTimersData[id].startTime) / 1000);
+                const gained = (activeTimersData[id].startSeconds + elapsed) - window.db.data[s][t].times[si];
+                
+                window.db.data[s][t].times[si] = activeTimersData[id].startSeconds + elapsed;
+                
+                if(gained > 0) {
+                    recordHistory(gained, window.db.data[s][t].name);
+                    activeTimersData[id].startSeconds = window.db.data[s][t].times[si]; 
+                    activeTimersData[id].startTime = now;
+                }
+
+                const el = document.getElementById(`disp-${id}`);
+                if(el) el.innerText = formatTime(window.db.data[s][t].times[si]);
+            }, 1000);
+        }
+        render();
+    }
+
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+            Object.keys(activeTimersData).forEach(id => {
+                const [s, t, si] = id.split('-');
+                const now = Date.now();
+                const elapsed = Math.floor((now - activeTimersData[id].startTime) / 1000);
+                const gained = (activeTimersData[id].startSeconds + elapsed) - window.db.data[s][t].times[si];
+                
+                window.db.data[s][t].times[si] = activeTimersData[id].startSeconds + elapsed;
+                if(gained > 0) {
+                    recordHistory(gained, window.db.data[s][t].name);
+                    activeTimersData[id].startSeconds = window.db.data[s][t].times[si]; 
+                    activeTimersData[id].startTime = now;
+                }
+            });
+            save(); render();
+        }
+    });
+
+    // Start App
+    loadData();
+</script>
+</body>
+</html>
